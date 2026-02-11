@@ -3,17 +3,18 @@ import axios from "axios";
 import { addUser } from "../utils/userSlice";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { BASE_URL } from "../utils/constants";
 
 const Login = () => {
-  const [emailId, setEmailId] = useState("khann@gmail.com");
-  const [password, setPassword] = useState("khann123");
+  const [emailId, setEmailId] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
   const handleLogin = async () => {
     try {
-      const res = await axios.post(
+      // 1️⃣ Login (sets cookie)
+      await axios.post(
         BASE_URL + "/login",
         {
           email: emailId,
@@ -21,14 +22,23 @@ const Login = () => {
         },
         { withCredentials: true },
       );
-      // Defensive check for user data structure
-      const user = res?.data?.user || res?.data;
-      console.log("User data from backend:", user);
-      dispatch(addUser(user));
+
+      // 2️⃣ Fetch logged-in user profile
+      const profileRes = await axios.get(BASE_URL + "/profile/view", {
+        withCredentials: true,
+      });
+
+      // 3️⃣ Store user in Redux
+      dispatch(addUser(profileRes.data));
+
+      // 4️⃣ Navigate to home
       navigate("/");
     } catch (err) {
-      setError(err.response?.data || "Something went wrong. Please try again.");
-      console.error("Login error:", err.response?.data || err.message);
+      setError(
+        err.response?.data?.message ||
+          "Something went wrong. Please try again.",
+      );
+      console.error("Login error:", err);
     }
   };
 
